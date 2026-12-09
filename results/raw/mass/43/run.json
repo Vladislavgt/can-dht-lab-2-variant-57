@@ -1,0 +1,42 @@
+{
+  "scenario": "mass",
+  "seed": 43,
+  "nodes": 1450,
+  "edges": 2900,
+  "keys": 5800,
+  "episodes_ms": [
+    900000
+  ],
+  "config": {
+    "columns": 29,
+    "rows": 50,
+    "requests": 16650,
+    "duration_s": 1800,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "failure_fraction": 0.05,
+    "mass_at_s": 900,
+    "mass_return_start_s": 1200,
+    "mass_return_spread_s": 120,
+    "churn_mean_up_s": 420,
+    "churn_groups_s": [
+      450,
+      900,
+      1350
+    ],
+    "churn_group_size": 18,
+    "channel_min_ms": 4,
+    "channel_max_ms": 12,
+    "packet_timeout_ms": 32,
+    "lookup_timeout_ms": 2500,
+    "heartbeat_period_ms": 20000,
+    "keys_per_node": 4,
+    "sample_s": 30,
+    "recovery_baseline_s": 120,
+    "recovery_tolerance_pp": 2.0,
+    "recovery_consecutive_windows": 2
+  }
+}
