@@ -189,6 +189,8 @@ def cover(doc, config, nodes, down):
     centered(doc, f"{number(nodes, 0)} узлов, тор {config['columns']} × {config['rows']}",
              before=22)
     centered(doc, f"Доля отказов 5 %, массовое отключение {down} узлов")
+    centered(doc, f"Моделирование {number(config['duration_s'], 0)} с, отказ в момент "
+                  f"{number(config['mass_at_s'], 0)} с")
     centered(doc, f"{number(config['requests'], 0)} запросов на алгоритм в одном прогоне")
 
     about = doc.add_paragraph(f"Выполнил студент группы {GROUP}\n{STUDENT}\n"
@@ -235,13 +237,15 @@ def build_report(results: Path, destination: Path, config):
     doc = document()
     cover(doc, config, nodes, down)
 
-    chapter(doc, "1. Цель и теоретическая основа")
+    chapter(doc, "1. Введение")
     paragraphs(doc,
         "Цель работы — измерить, как геометрическая маршрутизация CAN и последовательный "
         "поиск ping-pong ведут себя на одной сети в стабильном режиме, при churn и после "
         "одновременного отключения части узлов.",
-        "Для сравнения построен симулятор, проведены парные прогоны, рассчитаны характеристики "
-        "успешных запросов и оценена доступность при одинаковой нагрузке.")
+        "Задачи работы — реализовать оба способа поиска, провести парные прогоны, измерить "
+        "характеристики поисковых запросов и оценить доступность и восстановление сети "
+        "при одинаковой нагрузке.")
+    doc.add_heading("2. Теоретические основы", level=1)
     doc.add_heading("Content Addressable Network", level=2)
     paragraphs(doc,
         "DHT распределяет хранение пар «ключ — значение» между участниками сети. В CAN хеш "
@@ -266,7 +270,7 @@ def build_report(results: Path, destination: Path, config):
         "идентификаторам соседей. CAN дополнительно использует координаты зоны. Для обоих "
         "алгоритмов найденное значение передаётся назад по текущей цепочке поиска.")
 
-    chapter(doc, "2. Симулятор и методика")
+    chapter(doc, "3. Симулятор и методика эксперимента")
     paragraphs(doc,
         f"NetworkX строит связный неориентированный тор из {number(nodes, 0)} узлов и "
         f"{number(2 * nodes, 0)} рёбер [3]. Узел хранит ID, координаты и границы зоны, "
@@ -291,7 +295,11 @@ def build_report(results: Path, destination: Path, config):
         "Времена запуска и ключи равномерны, источник выбирается среди активных узлов. "
         f"В каждой паре алгоритмы используют один граф и один список запросов. Всего "
         f"выполнено {number(count, 0)} поисков. Дедлайн 2 500 мс даёт CAN запас для обхода "
-        "и ограничивает стоимость последовательного поиска.")
+        "и ограничивает стоимость последовательного поиска.",
+        "Файл configs/variant_57.json хранит топологию, seed, расписание событий, "
+        "интервалы обслуживания, тайм-ауты и настройки восстановления. "
+        "Команды main.py run, main.py analyze и main.py report последовательно "
+        "создают сырые журналы, сводки с графиками и этот отчёт.")
     doc.add_heading("Правила измерения", level=2)
     paragraphs(doc,
         "Хопы считаются по доставленным пересылкам поисковой фазы, включая возвраты по "
@@ -305,7 +313,7 @@ def build_report(results: Path, destination: Path, config):
         "пункта. Отсчёт ведётся до конца второго окна. При отсутствии подтверждения "
         "эпизод помечается как ненаблюдённое восстановление.")
 
-    chapter(doc, "3. Хопы, задержка и сообщения")
+    chapter(doc, "4. Результаты поиска")
     lookup_rows = []
     for case in SCENARIOS:
         for alg in ALGORITHMS:
@@ -330,7 +338,7 @@ def build_report(results: Path, destination: Path, config):
         "results/summary/descriptive.csv. Она показывает стоимость завершившихся "
         "неудачей попыток, которые не входят в таблицу 1.")
 
-    chapter(doc, "4. Успешность, обслуживание и восстановление")
+    chapter(doc, "5. Успешность, обслуживание и восстановление")
     run_table = []
     for case in SCENARIOS:
         for alg in ALGORITHMS:
@@ -363,7 +371,7 @@ def build_report(results: Path, destination: Path, config):
     paragraphs(doc, "Таблица 4. Парные исходы показывают, в скольких случаях разный способ "
         "маршрутизации меняет результат при неизменных источнике, ключе и времени старта.")
 
-    chapter(doc, "5. Эксперимент 1. Стабильная сеть")
+    chapter(doc, "6. Эксперимент 1. Стабильная сеть")
     figure(doc, plots / "time_stable.png",
            "Рисунок 1. Средние значения по seed и диапазон между прогонами по 30-секундным окнам.")
     stable_hop = value("stable", "can", "hops")
@@ -381,7 +389,7 @@ def build_report(results: Path, destination: Path, config):
         "Служебный фон постоянен. На каждый из четырёх запросов heartbeat за 20 секунд "
         "приходит один ACK, что даёт 0,4 сообщения на активный узел в секунду.")
 
-    chapter(doc, "6. Эксперимент 2. Динамические отказы")
+    chapter(doc, "7. Эксперимент 2. Динамические отказы")
     figure(doc, plots / "time_churn.png",
            "Рисунок 2. Вертикальные линии отмечают три групповые замены неактивных узлов.")
     churn_events = label_rows(recovery, "churn", "can")
@@ -399,7 +407,7 @@ def build_report(results: Path, destination: Path, config):
         "успешность поисковых окон. Служебный трафик снижается, когда часть heartbeat "
         "остаётся без ACK.")
 
-    chapter(doc, "7. Эксперимент 3. Массовое отключение")
+    chapter(doc, "8. Эксперимент 3. Массовое отключение")
     figure(doc, plots / "time_mass.png",
            "Рисунок 3. Вертикальная линия показывает отключение 73 узлов в момент 900 с.")
     event_time = config["mass_at_s"]
@@ -423,7 +431,7 @@ def build_report(results: Path, destination: Path, config):
         "порог считается относительно собственной исходной доли успешных запросов. "
         "Подтверждение произошло до начала возвращения узлов в 1 200 с.")
 
-    chapter(doc, "8. Сопоставление средних")
+    chapter(doc, "9. Сопоставление алгоритмов")
     figure(doc, plots / "comparison_bars.png",
            "Рисунок 4. Средние значения по сценариям и алгоритмам.")
     paragraphs(doc,
@@ -434,8 +442,21 @@ def build_report(results: Path, destination: Path, config):
         "Таблицы маршрутизации обоих алгоритмов содержат по четыре записи. У CAN "
         "записи больше, так как содержат геометрию зоны. За heartbeat и подтверждения "
         "отвечает единая служба, поэтому расходы на обслуживание совпадают.")
+    all_attempts = [
+        (CASE[case], *(number(calc(case, alg, metric, "all_attempts")["mean"], 1)
+                       for metric in ("messages", "latency_ms") for alg in ALGORITHMS))
+        for case in SCENARIOS
+    ]
+    grid(doc, ("Сеть", "Сообщения CAN", "Сообщения ping-pong",
+               "Задержка CAN, мс", "Задержка ping-pong, мс"),
+         all_attempts, (3.45, 3.15, 3.6, 3.2, 3.6), numeric_from=1)
+    stable_cost = float(calc("stable", "ping_pong", "messages", "all_attempts")["mean"])
+    paragraphs(doc, "Таблица 5. Средние значения по всем попыткам поиска.",
+        f"В стабильной сети ping-pong отправляет в среднем {number(stable_cost, 1)} "
+        "сообщения на попытку. В этот показатель входит трафик запросов, которые "
+        "исчерпали дедлайн. Среди одних успешных запросов средняя стоимость ниже.")
 
-    chapter(doc, "9. Распределения метрик")
+    chapter(doc, "10. Распределения метрик")
     figure(doc, plots / "comparison_boxplot.png",
            "Рисунок 5. Медианы, межквартильные размахи и усы распределений.")
     paragraphs(doc,
@@ -447,7 +468,7 @@ def build_report(results: Path, destination: Path, config):
         "30-секундным окнам. Значение 60 с также возможно, если наблюдавшаяся доля "
         "успеха сразу сохраняется выше порога.")
 
-    chapter(doc, "10. Ограничения и выводы")
+    chapter(doc, "11. Обсуждение и выводы")
     doc.add_heading("Ограничения модели", level=2)
     paragraphs(doc,
         "Исходный CAN динамически делит зоны при входе узла, объединяет подходящие "
